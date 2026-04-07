@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>M A K TV Player</title>
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+    <style>
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; background-color: #000; overflow: hidden; font-family: Arial, sans-serif; }
+        video { width: 100%; height: 100%; object-fit: contain; }
+        .header { position: absolute; top: 0; left: 0; width: 100%; padding: 15px; background: linear-gradient(to bottom, rgba(0,0,0,0.8), transparent); color: #fff; z-index: 10; display: flex; justify-content: space-between; align-items: center; box-sizing: border-box;}
+        .title { font-weight: bold; font-size: 16px; text-shadow: 1px 1px 2px #000;}
+        .brand { font-size: 12px; color: #ff0000; font-weight: bold; background: rgba(255,255,255,0.1); padding: 3px 8px; border-radius: 4px;}
+        #loading { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: white; font-size: 18px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="title" id="channel-title">جاري التحميل...</div>
+        <div class="brand">M A K TV</div>
+    </div>
+    <div id="loading">جاري تشغيل البث...</div>
+    <video id="video" controls autoplay playsinline></video>
+
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const streamUrl = urlParams.get('url');
+        const channelTitle = urlParams.get('title') || 'بث مباشر';
+        
+        document.getElementById('channel-title').innerText = channelTitle;
+        const video = document.getElementById('video');
+        const loading = document.getElementById('loading');
+
+        video.addEventListener('playing', () => { loading.style.display = 'none'; });
+
+        if (streamUrl) {
+            if (Hls.isSupported()) {
+                const hls = new Hls({
+                    maxBufferLength: 30,
+                    maxMaxBufferLength: 600,
+                });
+                hls.loadSource(streamUrl);
+                hls.attachMedia(video);
+                hls.on(Hls.Events.MANIFEST_PARSED, function() {
+                    video.play().catch(e => console.log("Auto-play prevented"));
+                });
+            } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+                // For iOS Safari
+                video.src = streamUrl;
+                video.addEventListener('loadedmetadata', function() {
+                    video.play().catch(e => console.log("Auto-play prevented"));
+                });
+            } else {
+                loading.innerText = "متصفحك لا يدعم تشغيل هذا البث.";
+            }
+        } else {
+            loading.innerText = "لا يوجد رابط للبث!";
+        }
+    </script>
+</body>
+</html>
